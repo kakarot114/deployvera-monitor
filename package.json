@@ -1,0 +1,1 @@
+{"description":"Simple node monitor panel for DeployVera — checks 4 servers (misty-shore, golden-cove, kaka, kk). No credentials in code.","engines":{"node":">=18"},"main":"index.js","name":"deployvera-monitor","scripts":{"start":"node index.js"},"version":"1.0.0"}
