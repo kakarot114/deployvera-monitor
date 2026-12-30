@@ -8,28 +8,28 @@ it installs nothing and runs `npm start` → `node index.js`.
 
 | Server | Location | Checks |
 |---|---|---|
-| misty-shore | Singapore 05 (Solare) | TCP `161.118.212.167:23771` (SSH), HTTPS Argo domain |
-| golden-cove | Singapore 04 (Solare) | TCP `140.245.52.38:23984` (Reality), TCP `140.245.52.38:24088` (SSH) |
-| kaka | Spain, Node 12 (Enzonic) | HTTPS Argo domain only, when set |
-| kk | Paris (NeoHeberg) | TCP `[2a06:9801:700::a0d2:f468:6db5:c2e5]:443` (Reality) |
+| misty-shore | Singapore 05 (Solare) | TCP `161.118.212.167:23771` (SSH), HTTPS Web domain |
+| golden-cove | Singapore 04 (Solare) | TCP `140.245.52.38:23984` (TCP), TCP `140.245.52.38:24088` (SSH) |
+| kaka | Spain, Node 12 (Enzonic) | HTTPS Web domain only, when set |
+| kk | Paris (NeoHeberg) | TCP `[2a06:9801:700::a0d2:f468:6db5:c2e5]:443` (TCP) |
 
-NOT monitored: Enzonic free subscription, VPN Gate pool.
+NOT monitored: Enzonic free subscription, public pool.
 
 Checks run every 60 seconds: TCP connect with a 5 s timeout, and
-DNS lookup + HTTPS GET with a 5 s timeout for Argo domains (any HTTP
-status counts as up; the vmess protocol itself is not checked).
+DNS lookup + HTTPS GET with a 5 s timeout for Web domains (any HTTP
+status counts as up; the link protocol itself is not checked).
 
 Known limitations, shown in the UI as well:
 - kaka's panel port 29617 is refused at the panel level (expected,
-  not a failure) — the node runs via Argo, so that port is not checked.
-- kk's Hy2 is UDP 55898 and cannot be reliably probed, so it is
+  not a failure) — the server is reachable via its web endpoint, so that port is not checked.
+- kk's UDP service is UDP 55898 and cannot be reliably probed, so it is
   shown as unknown, not down.
 - This panel checks from DeployVera (outside China). golden-cove /
   misty-shore may show online here even when blocked from China.
 
 ## No secrets in this repo
 
-No credentials, UUIDs, passwords or vmess links anywhere in the code.
+No credentials, UUIDs, passwords or link links anywhere in the code.
 All targets come from environment variables with the public defaults
 above, so this repo can be public.
 
@@ -43,10 +43,10 @@ above, so this repo can be public.
    build Auto-detect (Railpack), Node.js 22, root directory `/`.
    No build/start command needed — Railpack runs `npm start`.
 4. Environment variables (only set the ones you need to override):
-   - `KAKA_ARGO_DOMAIN` — kaka's current Argo tunnel domain, e.g.
-     `xxxx.trycloudflare.com`. Empty (default) means kaka shows as
+   - `KAKA_WEB_DOMAIN` — kaka's current web endpoint domain, e.g.
+     `xxxx.example.com`. Empty (default) means kaka shows as
      unknown / not checked. The domain changes on restart.
-   - `MISTY_ARGO_DOMAIN` — misty-shore's Argo tunnel domain.
+   - `MISTY_WEB_DOMAIN` — misty-shore's web endpoint domain.
      Default is the last known one; override it when it changes.
    - `PORT` is set by DeployVera itself; the app listens on
      `process.env.PORT || 3000`.
@@ -65,16 +65,16 @@ above, so this repo can be public.
 | `CHECK_INTERVAL_MS` | `60000` |
 | `MISTY_IP` | `161.118.212.167` |
 | `MISTY_SSH_PORT` | `23771` |
-| `MISTY_ARGO_DOMAIN` | `hispanic-developers-larry-respondents.trycloudflare.com` |
+| `MISTY_WEB_DOMAIN` | `(set via env var)` |
 | `GOLDEN_IP` | `140.245.52.38` |
-| `GOLDEN_REALITY_PORT` | `23984` |
+| `GOLDEN_TCP_PORT` | `23984` |
 | `GOLDEN_SSH_PORT` | `24088` |
 | `KAKA_HOST` | `es.1.enzonic.com` |
 | `KAKA_PANEL_PORT` | `29617` (display only, not checked) |
-| `KAKA_ARGO_DOMAIN` | `` (empty = not checked) |
+| `KAKA_WEB_DOMAIN` | `` (empty = not checked) |
 | `KK_IPV6` | `2a06:9801:700::a0d2:f468:6db5:c2e5` |
-| `KK_REALITY_PORT` | `443` |
-| `KK_HY2_PORT` | `55898` (display only, not checked) |
+| `KK_TCP_PORT` | `443` |
+| `KK_UDP_PORT` | `55898` (display only, not checked) |
 
 ## Local test
 

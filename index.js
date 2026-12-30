@@ -5,20 +5,20 @@
  * package.json and runs `npm start` with no build step.
  *
  * Monitors 4 servers ONLY. No credentials, UUIDs, passwords or
- * vmess links anywhere in this code. All targets come from env vars
+ * link links anywhere in this code. All targets come from env vars
  * with the defaults below, so this repo can be public.
  *
  * Checks (every 60s):
  *  - TCP connect, 5s timeout, for the TCP ports listed.
- *  - DNS lookup + HTTPS GET, 5s timeout, for Argo tunnel domains.
- *    Any HTTP status counts as "up" (the tunnel answers something);
+ *  - DNS lookup + HTTPS GET, 5s timeout, for web endpoint domains.
+ *    Any HTTP status counts as "up" (the web endpoint answers something);
  *    DNS failure / connection error / timeout counts as "down".
- *    The vmess protocol itself is NOT checked.
- *  - Hy2 is UDP: an arbitrary UDP packet gets no reliable reply, so
+ *    The link protocol itself is NOT checked.
+ *  - UDP service is UDP: an arbitrary UDP packet gets no reliable reply, so
  *    it is shown as "unknown / cannot be checked" and not counted.
  *  - kaka's panel port 29617 is known-refused at the panel level and
- *    its node runs via Argo, so that port is NOT health-checked.
- *    kaka is only checked via KAKA_ARGO_DOMAIN, when set.
+ *    its node is reachable via its web endpoint, so that port is NOT health-checked.
+ *    kaka is only checked via KAKA_WEB_DOMAIN, when set.
  */
 const http = require('http');
 const https = require('https');
@@ -34,22 +34,22 @@ const CONFIG = {
   misty: {
     ip: process.env.MISTY_IP || '161.118.212.167',
     sshPort: Number(process.env.MISTY_SSH_PORT) || 23771,
-    argoDomain: process.env.MISTY_ARGO_DOMAIN || 'hispanic-developers-larry-respondents.trycloudflare.com',
+    webDomain: process.env.MISTY_WEB_DOMAIN || '',
   },
   golden: {
     ip: process.env.GOLDEN_IP || '140.245.52.38',
-    realityPort: Number(process.env.GOLDEN_REALITY_PORT) || 23984,
+    tcpPort: Number(process.env.GOLDEN_TCP_PORT) || 23984,
     sshPort: Number(process.env.GOLDEN_SSH_PORT) || 24088,
   },
   kaka: {
     host: process.env.KAKA_HOST || 'es.1.enzonic.com',
     panelPort: Number(process.env.KAKA_PANEL_PORT) || 29617,
-    argoDomain: process.env.KAKA_ARGO_DOMAIN || '',
+    webDomain: process.env.KAKA_WEB_DOMAIN || '',
   },
   kk: {
     ipv6: process.env.KK_IPV6 || '2a06:9801:700::a0d2:f468:6db5:c2e5',
-    realityPort: Number(process.env.KK_REALITY_PORT) || 443,
-    hy2Port: Number(process.env.KK_HY2_PORT) || 55898,
+    tcpPort: Number(process.env.KK_TCP_PORT) || 443,
+    udpPort: Number(process.env.KK_UDP_PORT) || 55898,
   },
 };
 
@@ -85,7 +85,7 @@ function httpsCheck(domain) {
       const req = https.get(
         { hostname: domain, path: '/', method: 'GET', timeout: TIMEOUT_MS },
         (res) => {
-          // Any HTTP status means the tunnel endpoint answered.
+          // Any HTTP status means the web endpoint answered.
           res.resume();
           resolve({ ok: true, latencyMs: Date.now() - started, error: null, httpStatus: res.statusCode });
         }
@@ -105,21 +105,23 @@ function buildServers() {
       id: 'misty-shore',
       name: 'misty-shore',
       location: 'Singapore 05 (Solare)',
-      type: 'Solare KVM VPS — Argo',
-      note: 'Argo tunnel domain changes on restart; set MISTY_ARGO_DOMAIN to update it.',
+      type: 'Solare KVM VPS — Web',
+      note: 'web endpoint domain changes on restart; set MISTY_WEB_DOMAIN to update it.',
       checks: [
         { ...emptyCheck('SSH (TCP)', CONFIG.misty.ip + ':' + CONFIG.misty.sshPort, 'tcp'), run: () => tcpCheck(CONFIG.misty.ip, CONFIG.misty.sshPort) },
-        { ...emptyCheck('Argo (HTTPS)', CONFIG.misty.argoDomain, 'https'), run: () => httpsCheck(CONFIG.misty.argoDomain) },
+        CONFIG.misty.webDomain
+          ? { ...emptyCheck('Web (HTTPS)', CONFIG.misty.webDomain, 'https'), run: () => httpsCheck(CONFIG.misty.webDomain) }
+          : { ...emptyCheck('Web (HTTPS)', '(not set — set MISTY_WEB_DOMAIN)', 'https'), run: null },
       ],
     },
     {
       id: 'golden-cove',
       name: 'golden-cove',
       location: 'Singapore 04 (Solare)',
-      type: 'Solare KVM VPS — Reality + SSH',
-      note: 'IP is blocked from China; this panel checks from outside China, so it may show up here even when unreachable from home.',
+      type: 'Solare KVM VPS — TCP + SSH',
+      note: 'Checked from the host region.',
       checks: [
-        { ...emptyCheck('Reality (TCP)', CONFIG.golden.ip + ':' + CONFIG.golden.realityPort, 'tcp'), run: () => tcpCheck(CONFIG.golden.ip, CONFIG.golden.realityPort) },
+        { ...emptyCheck('TCP', CONFIG.golden.ip + ':' + CONFIG.golden.tcpPort, 'tcp'), run: () => tcpCheck(CONFIG.golden.ip, CONFIG.golden.tcpPort) },
         { ...emptyCheck('SSH (TCP)', CONFIG.golden.ip + ':' + CONFIG.golden.sshPort, 'tcp'), run: () => tcpCheck(CONFIG.golden.ip, CONFIG.golden.sshPort) },
       ],
     },
@@ -127,21 +129,21 @@ function buildServers() {
       id: 'kaka',
       name: 'kaka',
       location: 'Spain, Node 12 (Enzonic)',
-      type: 'Enzonic Node.js — Argo only',
-      note: 'Panel port ' + CONFIG.kaka.panelPort + ' is refused at the panel level (expected, not a failure) — the node runs via Argo. Set KAKA_ARGO_DOMAIN to enable the Argo check.',
-      checks: CONFIG.kaka.argoDomain
-        ? [{ ...emptyCheck('Argo (HTTPS)', CONFIG.kaka.argoDomain, 'https'), run: () => httpsCheck(CONFIG.kaka.argoDomain) }]
-        : [{ ...emptyCheck('Argo (HTTPS)', '(not set — set KAKA_ARGO_DOMAIN)', 'https'), run: null }],
+      type: 'Enzonic Node.js — Web only',
+      note: 'Panel port ' + CONFIG.kaka.panelPort + ' is refused at the panel level (expected, not a failure) — the server is reachable via its web endpoint. Set KAKA_WEB_DOMAIN to enable the Web check.',
+      checks: CONFIG.kaka.webDomain
+        ? [{ ...emptyCheck('Web (HTTPS)', CONFIG.kaka.webDomain, 'https'), run: () => httpsCheck(CONFIG.kaka.webDomain) }]
+        : [{ ...emptyCheck('Web (HTTPS)', '(not set — set KAKA_WEB_DOMAIN)', 'https'), run: null }],
     },
     {
       id: 'kk',
       name: 'kk',
       location: 'Paris (NeoHeberg)',
-      type: 'Pure-IPv6 VPS — Reality + Hy2',
-      note: 'Hy2 is UDP ' + CONFIG.kk.hy2Port + ' and cannot be reliably checked with a probe packet, so it is listed as unknown, not counted as down.',
+      type: 'Pure-IPv6 VPS — TCP + UDP',
+      note: 'UDP service is UDP ' + CONFIG.kk.udpPort + ' and cannot be reliably checked with a probe packet, so it is listed as unknown, not counted as down.',
       checks: [
-        { ...emptyCheck('Reality (TCP)', '[' + CONFIG.kk.ipv6 + ']:' + CONFIG.kk.realityPort, 'tcp'), run: () => tcpCheck(CONFIG.kk.ipv6, CONFIG.kk.realityPort) },
-        { ...emptyCheck('Hy2 (UDP ' + CONFIG.kk.hy2Port + ')', 'UDP ' + CONFIG.kk.hy2Port, 'udp'), run: null, status: 'unknown', error: 'UDP cannot be reliably probed' },
+        { ...emptyCheck('TCP', '[' + CONFIG.kk.ipv6 + ']:' + CONFIG.kk.tcpPort, 'tcp'), run: () => tcpCheck(CONFIG.kk.ipv6, CONFIG.kk.tcpPort) },
+        { ...emptyCheck('UDP service (UDP ' + CONFIG.kk.udpPort + ')', 'UDP ' + CONFIG.kk.udpPort, 'udp'), run: null, status: 'unknown', error: 'UDP cannot be reliably probed' },
       ],
     },
   ];
@@ -185,7 +187,7 @@ function publicState() {
   return {
     generatedAt: nowIso(),
     checkIntervalSeconds: Math.round(CHECK_INTERVAL_MS / 1000),
-    note: 'Checked from DeployVera (outside China). golden-cove / misty-shore may show online here even when blocked from China.',
+    note: 'Checked from the host region.',
     servers: servers.map((s) => ({
       id: s.id,
       name: s.name,
@@ -229,7 +231,7 @@ footer{color:#64748b;font-size:12px;margin-top:18px}
 </style></head><body><main>
 <h1>节点监控</h1>
 <p class="sub">每 60 秒检查一次 · 数据来自 <a style="color:#93c5fd" href="/api/status">/api/status</a></p>
-<div class="note">本面板从 DeployVera（墙外）检查。golden-cove / misty-shore 在这里显示在线，不代表国内能连——它们在国内被墙，墙外是通的。kaka 的面板端口被拒是已知的，不计入健康；kk 的 Hy2 是 UDP，无法用探针可靠检测，显示为未知。</div>
+<div class="note">本面板从 DeployVera 检查服务器。kaka 的面板端口被拒是已知的，不计入健康；kk 的 UDP service 是 UDP，无法用探针可靠检测，显示为未知。</div>
 <div class="grid" id="grid"><p>加载中…</p></div>
 <footer id="foot"></footer>
 <script>
