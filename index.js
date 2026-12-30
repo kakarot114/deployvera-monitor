@@ -212,25 +212,29 @@ function publicState() {
 const PAGE = `<!doctype html>
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>节点监控</title>
+<title>小岛监控</title>
 <style>
-*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#0f172a;color:#e2e8f0}
-main{max-width:920px;margin:0 auto;padding:24px 16px 48px}
-h1{font-size:22px;margin:0 0 4px}.sub{color:#94a3b8;font-size:13px;margin:0 0 16px;line-height:1.6}
-.note{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.6;color:#cbd5e1;margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:14px}
-.card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:16px}
-.card h2{font-size:17px;margin:0 0 2px}.meta{color:#94a3b8;font-size:12px;margin:0 0 10px}
-.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700}
-.online{background:#14532d;color:#86efac}.offline{background:#7f1d1d;color:#fca5a5}.unknown{background:#334155;color:#cbd5e1}
+*{box-sizing:border-box}body{font-family:"Comic Sans MS","Chalkboard SE",system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f7ead1;color:#5b4a3a;background-image:radial-gradient(#e8d5a8 1.2px,transparent 1.2px);background-size:26px 26px}
+main{max-width:960px;margin:0 auto;padding:28px 18px 56px}
+.hero{background:#fffdf5;border:3px solid #e8d5a8;border-radius:28px;padding:22px 24px 18px;box-shadow:0 8px 0 #e8d5a8;margin-bottom:18px}
+h1{font-size:28px;margin:0 0 4px;color:#4a7c59}.sub{color:#8a7a68;font-size:14px;margin:0;line-height:1.7}
+.sub a{color:#4a7c59}
+.note{background:#eef6e3;border:2px dashed #a8c686;border-radius:18px;padding:12px 16px;font-size:13px;line-height:1.7;color:#5b6b4a;margin-bottom:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:16px}
+.card{background:#fffdf5;border:3px solid #e8d5a8;border-radius:24px;padding:18px 18px 14px;box-shadow:0 6px 0 #e8d5a8}
+.card h2{font-size:19px;margin:0 0 2px;color:#4a3f35}.meta{color:#a08b74;font-size:12px;margin:0 0 10px}
+.badge{display:inline-block;padding:3px 12px;border-radius:999px;font-size:12px;font-weight:700;border:2px solid transparent}
+.online{background:#dff0d8;color:#3e7d4e;border-color:#a8c686}.offline{background:#fde8e3;color:#c05a4a;border-color:#e8a89a}.unknown{background:#f0e6d2;color:#8a7a68;border-color:#d9c7a5}
+.badge.up{background:#dff0d8;color:#3e7d4e}.badge.down{background:#fde8e3;color:#c05a4a}
 table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}
-td,th{text-align:left;padding:6px 4px;border-top:1px solid #334155;vertical-align:top}
-td.lat{white-space:nowrap}.err{color:#fca5a5;font-size:12px}
-.card .note2{font-size:12px;color:#94a3b8;line-height:1.6;margin-top:10px}
-footer{color:#64748b;font-size:12px;margin-top:18px}
+td,th{text-align:left;padding:7px 4px;border-top:2px dashed #e8d5a8;vertical-align:top;color:#6b5d4f}
+th{color:#a08b74;font-weight:600}
+td.lat{white-space:nowrap}.err{color:#c05a4a;font-size:12px}
+.card .note2{font-size:12px;color:#a08b74;line-height:1.7;margin-top:10px}
+footer{color:#a08b74;font-size:12px;margin-top:20px;text-align:center}
 </style></head><body><main>
-<h1>节点监控</h1>
-<p class="sub">每 60 秒检查一次 · 数据来自 <a style="color:#93c5fd" href="/api/status">/api/status</a></p>
+<div class="hero"><h1>🌿 小岛监控</h1>
+<p class="sub">暖暖的服务器小岛 · 每 60 秒检查一次 · 数据来自 <a href="/api/status">/api/status</a></p></div>
 <div class="note">本面板从 DeployVera 检查服务器。kaka 的面板端口被拒是已知的，不计入健康；kk 的 UDP service 是 UDP，无法用探针可靠检测，显示为未知。</div>
 <div class="grid" id="grid"><p>加载中…</p></div>
 <footer id="foot"></footer>
